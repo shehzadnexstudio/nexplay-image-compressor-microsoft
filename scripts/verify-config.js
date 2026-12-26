@@ -17,7 +17,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const appx = (pkg.build && pkg.build.appx) || {};
 
 check('identityName exact', appx.identityName === 'SelfEarningZone.ImageCompressorbyNexPlay');
-check('publisher exact', appx.publisher === 'CN=ADBF9F7D-BF5C-44CE-86AD-3D6D0C8D9D7B');
+check('publisher exact', appx.publisher === 'CN=977A644C-8D7C-4D59-938E-631212326A28');
 check('publisherDisplayName exact', appx.publisherDisplayName === 'Self Earning Zone');
 check('displayName exact', appx.displayName === 'Image Compressor by Nex Play');
 check('applicationId segments start with a letter',
