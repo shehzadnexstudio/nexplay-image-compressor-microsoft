@@ -1,0 +1,49 @@
+name: Build Microsoft Store AppX
+
+# Builds the unsigned .appx package for Partner Center on a free
+# GitHub-hosted Windows runner. No code-signing certificate is used:
+# Microsoft re-signs MSIX/AppX packages during Store certification.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-appx:
+    runs-on: windows-latest
+    env:
+      # Never look for a signing identity on the runner. The package is
+      # uploaded unsigned and Microsoft signs it for the Store.
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Verify Store identity and assets
+        run: npm run verify
+
+      - name: Build AppX package
+        run: npm run dist:win
+
+      - name: List build output
+        shell: pwsh
+        run: Get-ChildItem -Path dist -File | Select-Object Name, Length
+
+      - name: Upload AppX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store-appx-image-compressor
+          path: dist/*.appx
+          if-no-files-found: error
+          retention-days: 14
