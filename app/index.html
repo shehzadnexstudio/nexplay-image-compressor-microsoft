@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Compress JPG and PNG photos to 50 KB, 100 KB, 200 KB or 1 MB on your device. No upload, no sign-up.">
+<meta name="theme-color" content="#5b3df5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Image Compressor</title>
+<style>
+:root{
+ --bg:#f4f6fb; --surface:#ffffff; --surface2:#eef1f8; --ink:#131a2e; --muted:#5b657d;
+ --line:#dde3f0; --accent:#5b3df5; --accent2:#00a887; --accent-soft:#ece8ff;
+ --warn:#b45309; --warn-bg:#fef3c7; --good:#047857; --good-bg:#d1fae5;
+ --shadow:0 18px 44px rgba(19,26,46,.10); --radius:20px;
+}
+@media (prefers-color-scheme:dark){
+:root{
+ --bg:#0c1020; --surface:#151b31; --surface2:#1c2440; --ink:#f2f4ff; --muted:#a7b0c9;
+ --line:#2a3357; --accent:#8b74ff; --accent2:#2dd4bf; --accent-soft:#262052;
+ --warn:#fbbf24; --warn-bg:#3a2c07; --good:#34d399; --good-bg:#06392a;
+ --shadow:0 18px 44px rgba(0,0,0,.42);
+ }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+ margin:0; background:var(--bg); color:var(--ink);
+ font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+h1,h2,h3,.display{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;letter-spacing:-.02em}
+button,input,select{font:inherit}
+button{min-height:44px;cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:26px 18px 110px}
+.hero{max-width:720px;margin:6px 0 22px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.eyebrow::before{content:"";width:26px;height:3px;border-radius:3px;background:var(--accent2)}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.02;margin:10px 0 10px;font-weight:900}
+h1.hl{color:var(--accent)}
+.hero p{margin:0;color:var(--muted);font-size:1.05rem;line-height:1.55;font-weight:500}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.card h2{font-size:1.15rem;margin:0 0 4px;font-weight:800}
+.card .sub{color:var(--muted);font-size:.9rem;line-height:1.5;margin:0 0 16px;font-weight:500}
+.drop{
+ border:2px dashed var(--line);border-radius:16px;padding:28px 18px;text-align:center;
+ background:var(--surface2);transition:border-color .15s,background .15s;cursor:pointer;width:100%;color:var(--ink)
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop .icon{width:54px;height:54px;margin:0 auto 10px;border-radius:16px;background:var(--accent);display:grid;place-items:center}
+.drop .icon svg{width:28px;height:28px;stroke:#fff}
+.drop strong{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-size:1.08rem;display:block}
+.drop span{color:var(--muted);font-size:.88rem;font-weight:600}
+.filemeta{display:none;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px}
+.filemeta.show{display:flex}
+.filemeta img{width:48px;height:48px;object-fit:cover;border-radius:10px;flex:none;background:#fff}
+.filemeta .fm{min-width:0;flex:1}
+.filemeta .fm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.94rem}
+.filemeta .fm span{color:var(--muted);font-size:.84rem;font-weight:600}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:800;padding:10px 6px;min-height:44px}
+.sample{width:100%;margin-top:12px;background:none;border:1.5px solid var(--line);border-radius:14px;color:var(--ink);font-weight:800;padding:12px}
+.sample:hover{border-color:var(--accent);color:var(--accent)}
+.section{margin-top:24px}
+.section>h3{font-size:.92rem;margin:0 0 4px;font-weight:800}
+.section>.hint{color:var(--muted);font-size:.85rem;margin:0 0 12px;line-height:1.45;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+ border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;
+ padding:10px 16px;font-weight:800;font-size:.94rem;min-height:44px;transition:all.12s
+}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip small{display:block;font-size:.68rem;font-weight:700;opacity:.75;letter-spacing:.04em}
+.sliderow{display:flex;align-items:center;gap:14px}
+input[type=range]{flex:1;accent-color:var(--accent);height:44px;margin:0;min-width:0}
+.qval{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-weight:900;font-size:1.35rem;min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.qval small{font-size:.8rem;color:var(--muted);font-weight:700}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.76rem;font-weight:700;margin-top:-6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:12px;font-weight:800}
+.seg button small{display:block;color:var(--muted);font-weight:600;font-size:.78rem;margin-top:2px}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.seg button[aria-pressed="true"] small{color:var(--accent);opacity:.8}
+.compress{
+ width:100%;margin-top:26px;border:0;border-radius:16px;padding:16px;
+ background:var(--accent);color:#fff;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-size:1.12rem;font-weight:800;
+ box-shadow:0 12px 26px rgba(91,61,245,.32)
+}
+.compress:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+.privacy{text-align:center;color:var(--muted);font-size:.83rem;font-weight:600;margin:12px 0 0;line-height:1.5}
+.error{display:none;background:var(--warn-bg);color:var(--warn);border-radius:14px;padding:13px 15px;font-weight:700;font-size:.92rem;line-height:1.5;margin-top:14px}
+.error.show{display:block}
+/* result */
+.empty{text-align:center;padding:52px 22px;color:var(--muted)}
+.empty .big{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-size:1.4rem;font-weight:800;color:var(--ink);margin:0 0 8px}
+.empty p{margin:0 auto;max-width:380px;line-height:1.6;font-weight:500}
+.empty svg{width:64px;height:64px;stroke:var(--accent);opacity:.85;margin-bottom:14px}
+.result{display:none}
+.result.show{display:block}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pane{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface2)}
+.pane .ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.pane .ph b{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-size:.95rem}
+.pane .ph span{font-weight:900;font-variant-numeric:tabular-nums}
+.pane.after .ph span{color:var(--good)}
+.pane .imgbox{aspect-ratio:4/3;display:grid;place-items:center;background:
+ repeating-conic-gradient(var(--surface2) 0% 25%,var(--surface) 0% 50%) 0 0/22px 22px}
+.pane img{width:100%;height:100%;object-fit:contain;display:block}
+.pane .pf{padding:10px 14px;color:var(--muted);font-size:.85rem;font-weight:700;background:var(--surface);border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.savings{
+ display:flex;align-items:center;gap:16px;margin-top:16px;border-radius:16px;padding:16px 18px;
+ background:var(--good-bg);color:var(--good)
+}
+.savings .pct{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-size:2.1rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.savings p{margin:0;font-weight:700;line-height:1.5;font-size:.95rem}
+.savings.warn{background:var(--warn-bg);color:var(--warn)}
+.download{
+ width:100%;margin-top:16px;border:0;border-radius:16px;padding:17px;
+ background:var(--accent2);color:#fff;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-size:1.15rem;font-weight:800;
+ box-shadow:0 12px 26px rgba(0,168,135,.30)
+}
+.download:disabled{opacity:.5;box-shadow:none}
+.status{text-align:center;color:var(--muted);font-weight:700;font-size:.9rem;margin:12px 0 0;min-height:1.3em}
+.tips{margin-top:20px}
+.tips ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.tips li{display:flex;gap:11px;line-height:1.55;color:var(--muted);font-weight:500;font-size:.95rem}
+.tips li b{color:var(--ink)}
+.tips .dot{flex:none;width:24px;height:24px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;font-weight:900;font-size:.82rem;margin-top:1px}
+@media (max-width:860px){
+.grid{grid-template-columns:1fr}
+.wrap{padding:18px 14px 60px}
+.card{padding:18px}
+}
+@media (max-width:480px){
+.compare{grid-template-columns:1fr}
+.savings .pct{font-size:1.7rem}
+ h1{font-size:2.05rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <header class="hero">
+ <span class="eyebrow">Photo to exact KB</span>
+ <h1>Make any photo <span class="hl">fit the form.</span></h1>
+ <p>Upload a photo, pick a target size like 50 KB or 100 KB, and download a compressed copy that fits online form limits. Everything runs in your browser — no login, nothing is uploaded.</p>
+ </header>
+
+ <div class="grid">
+ <section class="card" aria-label="Compressor controls">
+ <h2>1. Choose your photo</h2>
+ <p class="sub">JPG, PNG, WebP and most phone photos work.</p>
+
+ <button type="button" class="drop" id="drop" aria-label="Upload a photo">
+ <span class="icon" aria-hidden="true">
+ <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+ </span>
+ <strong>Tap to upload a photo</strong>
+ <span>or drag &amp; drop it here</span>
+ </button>
+ <input type="file" id="file" accept="image/*" hidden>
+
+ <div class="filemeta" id="filemeta">
+ <img id="thumb" alt="">
+ <div class="fm"><b id="fname"></b><span id="finfo"></span></div>
+ <button type="button" class="linkbtn" id="changeBtn">Change</button>
+ </div>
+
+ <button type="button" class="sample" id="sampleBtn">No photo handy? Try a sample image</button>
+ <div class="error" id="error" role="alert"></div>
+
+ <div class="section">
+ <h3>2. Target size</h3>
+ <p class="hint">Pick the limit your form asks for. The photo is squeezed to just under it, keeping as much quality as possible.</p>
+ <div class="chips" id="targets" role="group" aria-label="Target size">
+ <button type="button" class="chip" data-kb="50" aria-pressed="false">50 KB<small>Signature</small></button>
+ <button type="button" class="chip" data-kb="100" aria-pressed="true">100 KB<small>Passport photo</small></button>
+ <button type="button" class="chip" data-kb="200" aria-pressed="false">200 KB<small>Documents</small></button>
+ <button type="button" class="chip" data-kb="500" aria-pressed="false">500 KB<small>Applications</small></button>
+ <button type="button" class="chip" data-kb="1024" aria-pressed="false">1 MB<small>High quality</small></button>
+ <button type="button" class="chip" data-kb="0" aria-pressed="false">No target<small>Quality only</small></button>
+ </div>
+ </div>
+
+ <div class="section">
+ <h3>3. Quality</h3>
+ <p class="hint" id="qualityHint">Maximum quality allowed. Lower it if the file must stay extra small.</p>
+ <div class="sliderow">
+ <input type="range" id="quality" min="10" max="100" step="1" value="85" aria-label="Quality">
+ <div class="qval"><span id="qnum">85</span><small>%</small></div>
+ </div>
+ <div class="scale"><span>Smaller file</span><span>Sharper photo</span></div>
+ </div>
+
+ <div class="section">
+ <h3>4. Photo width</h3>
+ <p class="hint">Smaller width means a much smaller file. Keep the original unless the form sets a pixel size.</p>
+ <div class="chips" id="widths" role="group" aria-label="Photo width">
+ <button type="button" class="chip" data-w="0" aria-pressed="true">Original</button>
+ <button type="button" class="chip" data-w="1920" aria-pressed="false">1920 px</button>
+ <button type="button" class="chip" data-w="1280" aria-pressed="false">1280 px</button>
+ <button type="button" class="chip" data-w="800" aria-pressed="false">800 px</button>
+ <button type="button" class="chip" data-w="413" aria-pressed="false">413 px<small>Passport 35×45</small></button>
+ </div>
+ </div>
+
+ <div class="section">
+ <h3>5. Download format</h3>
+ <p class="hint">JPG is far smaller and suits photos. PNG keeps transparency but is usually much bigger.</p>
+ <div class="seg" id="formats" role="group" aria-label="Download format">
+ <button type="button" data-fmt="image/jpeg" aria-pressed="true">JPG<small>Best for forms</small></button>
+ <button type="button" data-fmt="image/png" aria-pressed="false">PNG<small>Lossless, larger</small></button>
+ </div>
+ </div>
+
+ <button type="button" class="compress" id="compressBtn" disabled>Compress photo</button>
+ <p class="privacy">Your photo never leaves this device. Compression happens entirely in your browser.<br>Image Compressor by Nex Play Studio. <a href="https://nexplay-tool-apps-privacy.saddambeg4517.workers.dev/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+ </section>
+
+ <div>
+ <section class="card" aria-label="Result">
+ <div class="empty" id="empty">
+ <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M12 8v8"/><path d="m8.5 12.5 3.5 3.5 3.5-3.5"/></svg>
+ <p class="big">Your compressed photo will appear here</p>
+ <p>Upload a photo on the left, choose a target size, and compare the before and after sizes side by side.</p>
+ </div>
+
+ <div class="result" id="result">
+ <h2>Before &amp; after</h2>
+ <p class="sub" id="resultSub"></p>
+ <div class="compare">
+ <div class="pane">
+ <div class="ph"><b>Original</b><span id="origSize">—</span></div>
+ <div class="imgbox"><img id="origImg" alt="Original photo"></div>
+ <div class="pf" id="origDims">—</div>
+ </div>
+ <div class="pane after">
+ <div class="ph"><b>Compressed</b><span id="newSize">—</span></div>
+ <div class="imgbox"><img id="newImg" alt="Compressed photo"></div>
+ <div class="pf" id="newDims">—</div>
+ </div>
+ </div>
+ <div class="savings" id="savings">
+ <div class="pct" id="savePct">0%</div>
+ <p id="saveText" aria-live="polite"></p>
+ </div>
+ <button type="button" class="download" id="downloadBtn">Download compressed photo</button>
+ <p class="status" id="status" aria-live="polite"></p>
+ </div>
+ </section>
+
+ <section class="card tips" aria-label="Tips for online forms">
+ <h2>Quick guide for online forms</h2>
+ <p class="sub">The sizes most application forms ask for.</p>
+ <ul>
+ <li><span class="dot">1</span><span><b>Passport photo:</b> usually 20–100 KB in JPG. Choose 100 KB, or 413 px width if they ask for 35×45 mm.</span></li>
+ <li><span class="dot">2</span><span><b>Signature:</b> usually 10–50 KB. Choose 50 KB and crop tightly before uploading.</span></li>
+ <li><span class="dot">3</span><span><b>Documents &amp; certificates:</b> usually 200–500 KB. Choose 500 KB so text stays readable.</span></li>
+ <li><span class="dot">4</span><span><b>Still rejected?</b> The form may want JPG only, or a minimum size too — check its exact KB range and pick the closest target above the minimum.</span></li>
+ </ul>
+ </section>
+ </div>
+ </div>
+</main>
+
+<script>
+(function(){
+ "use strict";
+ var $ = function(id){ return document.getElementById(id); };
+ var drop=$("drop"), fileInput=$("file"), errorBox=$("error");
+ var state={
+ file:null, img:null, origW:0, origH:0, origURL:null,
+ targetKB:100, quality:85, maxW:0, format:"image/jpeg",
+ resultBlob:null, resultURL:null, busy:false, runId:0
+ };
+
+ function fmtSize(bytes){
+ if(bytes < 1024) return bytes + " B";
+ if(bytes < 1024*1024) return (bytes/1024).toFixed(bytes < 10240 ? 1: 0) + " KB";
+ return (bytes/(1024*1024)).toFixed(2) + " MB";
+ }
+ function showError(msg){
+ errorBox.textContent = msg || "";
+ errorBox.classList.toggle("show",!!msg);
+ }
+
+ /* ---------- loading a photo ---------- */
+ drop.addEventListener("click", function(){ fileInput.click(); });
+ $("changeBtn").addEventListener("click", function(){ fileInput.click(); });
+ fileInput.addEventListener("change", function(){
+ if(fileInput.files && fileInput.files[0]) loadFile(fileInput.files[0]);
+ fileInput.value = "";
+ });
+ ["dragenter","dragover"].forEach(function(ev){
+ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+ });
+ ["dragleave","drop"].forEach(function(ev){
+ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+ });
+ drop.addEventListener("drop", function(e){
+ var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+ if(f) loadFile(f);
+ });
+ document.addEventListener("paste", function(e){
+ var items = e.clipboardData && e.clipboardData.items;
+ if(!items) return;
+ for(var i=0;i<items.length;i++){
+ if(items[i].type.indexOf("image/")===0){
+ var f = items[i].getAsFile();
+ if(f){ loadFile(f); }
+ break;
+ }
+ }
+ });
+
+ function loadFile(file){
+ showError("");
+ if(file.type && file.type.indexOf("image/")!== 0){
+ showError("That file is not a photo. Please choose a JPG, PNG or WebP image.");
+ return;
+ }
+ var url = URL.createObjectURL(file);
+ var img = new Image();
+ img.onload = function(){
+ if(state.origURL) URL.revokeObjectURL(state.origURL);
+ state.file = file; state.img = img;
+ state.origW = img.naturalWidth; state.origH = img.naturalHeight;
+ state.origURL = url;
+ $("thumb").src = url;
+ $("fname").textContent = file.name || "Photo";
+ $("finfo").textContent = fmtSize(file.size) + " · " + state.origW + " × " + state.origH + " px";
+ $("filemeta").classList.add("show");
+ $("compressBtn").disabled = false;
+ compress();
+ };
+ img.onerror = function(){
+ URL.revokeObjectURL(url);
+ showError("This photo could not be opened in the browser. HEIC photos from iPhones sometimes need converting to JPG first — try a JPG or PNG copy.");
+ };
+ img.src = url;
+ }
+
+ /* ---------- sample image (drawn locally) ---------- */
+ $("sampleBtn").addEventListener("click", function(){
+ var c = document.createElement("canvas");
+ c.width = 1800; c.height = 1350;
+ var x = c.getContext("2d");
+ var sky = x.createLinearGradient(0,0,0,850);
+ sky.addColorStop(0,"#2b6cb0"); sky.addColorStop(.6,"#90cdf4"); sky.addColorStop(1,"#fef3c7");
+ x.fillStyle = sky; x.fillRect(0,0,1800,900);
+ x.fillStyle = "#fbd38d"; x.beginPath(); x.arc(1420,260,110,0,7); x.fill();
+ x.fillStyle = "rgba(255,255,255,.9)";
+ [[300,220,90],[430,200,70],[1050,150,80],[1170,175,60]].forEach(function(cl){
+ x.beginPath(); x.arc(cl[0],cl[1],cl[2],0,7); x.arc(cl[0]+cl[2],cl[1]+12,cl[2]*.75,0,7); x.fill();
+ });
+ function ridge(base,color,seed){
+ x.fillStyle = color; x.beginPath(); x.moveTo(0,base);
+ for(var px=0; px<=1800; px+=90){
+ x.lineTo(px, base - 140 - Math.abs(Math.sin(px*0.004+seed))*330 - (px%270));
+ }
+ x.lineTo(1800,1350); x.lineTo(0,1350); x.closePath(); x.fill();
+ }
+ ridge(820,"#4a6fa5",1.3);
+ ridge(950,"#2f5d50",4.1);
+ var lake = x.createLinearGradient(0,980,0,1350);
+ lake.addColorStop(0,"#7dd3fc"); lake.addColorStop(1,"#0369a1");
+ x.fillStyle = lake; x.fillRect(0,1010,1800,340);
+ x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 4;
+ for(var i=0;i<46;i++){
+ var y = 1040 + (i*37)%290, sx = (i*173)%1650;
+ x.beginPath(); x.moveTo(sx,y); x.lineTo(sx+70+(i%5)*26,y); x.stroke();
+ }
+ x.fillStyle = "#14532d";
+ for(var t=0;t<60;t++){
+ var tx = (t*97)%1800, ty = 905 + (t*53)%105, th = 60 + (t%4)*22;
+ x.beginPath(); x.moveTo(tx,ty-th); x.lineTo(tx-20,ty); x.lineTo(tx+20,ty); x.closePath(); x.fill();
+ }
+ c.toBlob(function(blob){
+ if(blob) loadFile(new File([blob], "sample-photo.jpg", {type:"image/jpeg"}));
+ }, "image/jpeg", 0.95);
+ });
+
+ /* ---------- controls ---------- */
+ function chipGroup(id, attr, apply){
+ var box = $(id);
+ box.addEventListener("click", function(e){
+ var btn = e.target.closest("button");
+ if(!btn) return;
+ Array.prototype.forEach.call(box.querySelectorAll("button"), function(b){
+ b.setAttribute("aria-pressed", b===btn ? "true": "false");
+ });
+ apply(btn.getAttribute(attr));
+ if(state.file) compress();
+ });
+ }
+ chipGroup("targets","data-kb",function(v){
+ state.targetKB = parseInt(v,10);
+ $("qualityHint").textContent = state.targetKB > 0
+ ? "Maximum quality allowed. Lower it if the file must stay extra small."
+: "Exact quality for the download. Higher looks sharper and makes a bigger file.";
+ $("compressBtn").textContent = state.targetKB > 0
+ ? "Compress to under " + (state.targetKB===1024 ? "1 MB": state.targetKB + " KB")
+: "Compress photo";
+ });
+ chipGroup("widths","data-w",function(v){ state.maxW = parseInt(v,10); });
+ chipGroup("formats","data-fmt",function(v){ state.format = v; });
+
+ var qTimer = null;
+ $("quality").addEventListener("input", function(e){
+ state.quality = parseInt(e.target.value,10);
+ $("qnum").textContent = state.quality;
+ if(state.file){
+ clearTimeout(qTimer);
+ qTimer = setTimeout(compress, 350);
+ }
+ });
+ $("compressBtn").addEventListener("click", compress);
+
+ /* ---------- compression engine ---------- */
+ function encode(w,h,quality){
+ return new Promise(function(resolve){
+ var c = document.createElement("canvas");
+ c.width = Math.max(1,Math.round(w));
+ c.height = Math.max(1,Math.round(h));
+ var ctx = c.getContext("2d");
+ if(state.format === "image/jpeg"){
+ ctx.fillStyle = "#ffffff";
+ ctx.fillRect(0,0,c.width,c.height);
+ }
+ ctx.imageSmoothingEnabled = true;
+ ctx.imageSmoothingQuality = "high";
+ ctx.drawImage(state.img, 0, 0, c.width, c.height);
+ c.toBlob(function(blob){ resolve(blob); }, state.format, quality);
+ });
+ }
+
+ function baseDims(){
+ var w = state.origW, h = state.origH;
+ if(state.maxW > 0 && w > state.maxW){
+ h = Math.round(h * state.maxW / w);
+ w = state.maxW;
+ }
+ return {w:w, h:h};
+ }
+
+ async function compress(){
+ if(!state.file || state.busy) { if(state.file) state.pending = true; return; }
+ state.busy = true;
+ var run = ++state.runId;
+ var btn = $("compressBtn");
+ btn.disabled = true;
+ var btnLabel = btn.textContent;
+ btn.textContent = "Compressing…";
+ $("status").textContent = "";
+
+ try{
+ var dims = baseDims();
+ var w = dims.w, h = dims.h;
+ var cap = state.quality / 100;
+ var target = state.targetKB > 0 ? state.targetKB * 1024: 0;
+ var best = null, bestQ = cap, bestW = w, bestH = h, reached = false;
+
+ if(!target){
+ best = await encode(w,h,cap);
+ reached = true;
+ } else if(state.format === "image/png"){
+ // PNG ignores quality, so shrink dimensions until it fits.
+ for(var i=0;i<24;i++){
+ var blobP = await encode(w,h,1);
+ if(!best || blobP.size < best.size){ best = blobP; bestW = w; bestH = h; }
+ if(blobP.size <= target){ reached = true; break; }
+ if(w <= 120 || h <= 120) break;
+ w = Math.round(w * 0.82); h = Math.round(h * 0.82);
+ }
+ bestQ = null;
+ } else {
+ for(var round=0; round<14; round++){
+ var top = await encode(w,h,cap);
+ if(!best || top.size < best.size){ best = top; bestQ = cap; bestW = w; bestH = h; }
+ if(top.size <= target){ reached = true; break; }
+ var lowBlob = await encode(w,h,0.05);
+ if(lowBlob.size < best.size){ best = lowBlob; bestQ = 0.05; bestW = w; bestH = h; }
+ if(lowBlob.size <= target){
+ // Binary search for the highest quality that still fits.
+ var lo = 0.05, hi = cap, fit = lowBlob, fitQ = 0.05;
+ for(var step=0; step<9; step++){
+ var mid = (lo + hi) / 2;
+ var mb = await encode(w,h,mid);
+ if(mb.size <= target){ fit = mb; fitQ = mid; lo = mid; }
+ else { hi = mid; }
+ }
+ best = fit; bestQ = fitQ; bestW = w; bestH = h; reached = true;
+ break;
+ }
+ if(w <= 140 || h <= 140) break;
+ w = Math.round(w * 0.8); h = Math.round(h * 0.8);
+ }
+ }
+
+ if(run!== state.runId) return;
+ if(!best) throw new Error("encode failed");
+ showResult(best, bestW, bestH, bestQ, reached, target);
+ }catch(err){
+ showError("Something went wrong while compressing. Try a smaller photo or JPG format.");
+ }finally{
+ state.busy = false;
+ btn.disabled =!state.file;
+ btn.textContent = btnLabel;
+ if(state.pending){ state.pending = false; compress(); }
+ }
+ }
+
+ function showResult(blob,w,h,quality,reached,target){
+ if(state.resultURL) URL.revokeObjectURL(state.resultURL);
+ state.resultBlob = blob;
+ state.resultURL = URL.createObjectURL(blob);
+
+ $("empty").style.display = "none";
+ $("result").classList.add("show");
+ $("origImg").src = state.origURL;
+ $("newImg").src = state.resultURL;
+ $("origSize").textContent = fmtSize(state.file.size);
+ $("newSize").textContent = fmtSize(blob.size);
+ $("origDims").textContent = state.origW + " × " + state.origH + " px";
+ $("newDims").textContent = w + " × " + h + " px" +
+ (quality ? " · quality " + Math.round(quality*100) + "%": " · PNG lossless");
+
+ var saved = state.file.size > 0 ? Math.round((1 - blob.size/state.file.size) * 100): 0;
+ var box = $("savings");
+ box.classList.remove("warn");
+ if(target &&!reached){
+ box.classList.add("warn");
+ $("savePct").textContent = fmtSize(blob.size);
+ $("saveText").textContent = "This is the smallest this photo gets in " +
+ (state.format==="image/png" ? "PNG": "JPG") + " — it could not reach " + fmtSize(target) +
+ ". Try JPG format or a smaller photo width.";
+ } else if(saved > 0){
+ $("savePct").textContent = saved + "%";
+ $("saveText").textContent = "smaller — from " + fmtSize(state.file.size) + " down to " + fmtSize(blob.size) +
+ (target ? ", safely under your " + fmtSize(target) + " limit.": ".");
+ } else if(saved === 0){
+ $("savePct").textContent = "0%";
+ $("saveText").textContent = "Already a good size at " + fmtSize(blob.size) +
+ (target ? " — under your " + fmtSize(target) + " limit, so quality was kept high.": ".");
+ } else {
+ $("savePct").textContent = "+" + Math.abs(saved) + "%";
+ $("saveText").textContent = "This copy is larger than the original (" + fmtSize(blob.size) + " vs " +
+ fmtSize(state.file.size) + "). Lower the quality or pick a target size to shrink it.";
+ box.classList.add("warn");
+ }
+ $("resultSub").textContent = target
+ ? "Target: under " + fmtSize(target) + " · Format: " + (state.format==="image/png" ? "PNG": "JPG")
+: "Quality mode · Format: " + (state.format==="image/png" ? "PNG": "JPG");
+ var ext = state.format === "image/png" ? "PNG": "JPG";
+ $("downloadBtn").textContent = "Download " + ext + " · " + fmtSize(blob.size);
+ $("downloadBtn").disabled = false;
+ }
+
+ $("downloadBtn").addEventListener("click", function(){
+ if(!state.resultBlob) return;
+ var base = (state.file.name || "photo").replace(/\.[^.]+$/, "");
+ var ext = state.format === "image/png" ? ".png": ".jpg";
+ var suffix = state.targetKB > 0
+ ? "-" + (state.targetKB===1024 ? "1mb": state.targetKB + "kb")
+: "-compressed";
+ var a = document.createElement("a");
+ a.href = state.resultURL;
+ a.download = base + suffix + ext;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ $("status").textContent = "Saved as " + a.download + " — ready to upload to your form.";
+ });
+
+ // Set the initial button label for the default 100 KB target.
+ $("compressBtn").textContent = "Compress to under 100 KB";
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
